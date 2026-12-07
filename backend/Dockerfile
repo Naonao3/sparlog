@@ -33,7 +33,7 @@ RUN npm ci --omit=dev && npx prisma generate && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 
-# ffmpeg / ffprobe は ffmpeg-static・ffprobe-static のバイナリを使う
+# ffmpeg / ffprobe は ffmpeg-static・@ffprobe-installer/ffprobe のバイナリを使う（ffprobe-static の darwin/arm64 は中身が x86_64 なので使わない）
 USER node
 EXPOSE 8080
 

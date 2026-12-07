@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Duration, RemovalPolicy } from 'aws-cdk-lib'
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront'
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins'
@@ -43,7 +44,13 @@ export class Storage extends Construct {
       autoDeleteObjects: !config.isProduction,
     })
 
-    this.publicKey = new cloudfront.PublicKey(this, 'SigningPublicKey', {
+    // CloudFront の公開鍵は中身を更新できない（InvalidRequest になる）ため、
+    // 鍵の内容のハッシュを ID に含め、鍵を作り直したときはリソースごと置き換える
+    const keyFingerprint = createHash('sha256')
+      .update(props.cloudFrontPublicKeyPem.trim())
+      .digest('hex')
+      .slice(0, 8)
+    this.publicKey = new cloudfront.PublicKey(this, `SigningPublicKey-${keyFingerprint}`, {
       encodedKey: props.cloudFrontPublicKeyPem,
       comment: `SparLog ${config.envName} playback URL signing`,
     })
