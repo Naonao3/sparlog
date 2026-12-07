@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import ffmpeg from 'fluent-ffmpeg'
 import { internalError } from '../lib/errors.js'
 
-// ffmpeg-static / ffprobe-static は CJS かつ ESM 向けの型定義を持たないため、
+// ffmpeg-static / @ffprobe-installer/ffprobe は CJS かつ ESM 向けの型定義を持たないため、
 // createRequire で読み込んで明示的に型を付ける（any は使わない）。
 const require = createRequire(import.meta.url)
 
@@ -17,9 +17,11 @@ function readStringPath(value: unknown): string | null {
 }
 
 const ffmpegPath = readStringPath(require('ffmpeg-static'))
-const ffprobePath = readStringPath(require('ffprobe-static'))
+const ffprobePath = readStringPath(require('@ffprobe-installer/ffprobe'))
 
-// システムに ffmpeg が入っていなくても動くよう、静的バイナリを明示的に使う
+// システムに ffmpeg が入っていなくても動くよう、静的バイナリを明示的に使う。
+// ffprobe-static は darwin/arm64 の中身が x86_64 で、Rosetta のない Apple Silicon では
+// EBADARCH（spawn Unknown system error -86）になるため、OS・CPU 別配布の @ffprobe-installer を使う
 if (ffmpegPath) ffmpeg.setFfmpegPath(ffmpegPath)
 if (ffprobePath) ffmpeg.setFfprobePath(ffprobePath)
 
@@ -152,7 +154,7 @@ export async function generateThumbnail(input: {
 export function assertFfmpegAvailable(): void {
   if (!ffmpegPath || !ffprobePath) {
     throw internalError(
-      'ffmpeg / ffprobe バイナリが見つかりません（ffmpeg-static・ffprobe-static の導入を確認してください）',
+      'ffmpeg / ffprobe バイナリが見つかりません（ffmpeg-static・@ffprobe-installer/ffprobe の導入を確認してください）',
     )
   }
 }
